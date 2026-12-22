@@ -18,8 +18,8 @@
 	    <powermock.version>2.0.9</powermock.version>
 		
 		<neo4j.version>3.1.1</neo4j.version>
-		<!-- PowerMock 2.0.9 (MockClassLoader / Whitebox) reflects into java.lang and java.util on Java 17.
-		     Kept as the argLine property (no surefire override) so jacoco:prepare-agent appends its agent to it. -->
+		<!-- Test JVM flags: PowerMock 2.0.9 (WhiteboxImpl/MockGateway) reflects into java.lang and java.util on Java 17.
+		     jacoco prepare-agent prepends its agent to this property. -->
 		<argLine>--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED</argLine>
 	</properties>
 
@@ -234,6 +234,11 @@
                     </excludes>
                 </configuration>
             </plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.2.2</version>
+			</plugin>
 			<plugin>
 				<groupId>org.eluder.coveralls</groupId>
 				<artifactId>coveralls-maven-plugin</artifactId>
