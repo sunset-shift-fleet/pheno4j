@@ -14,7 +14,6 @@ import java.io.Reader;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -160,7 +159,7 @@ public final class FileUtil {
 	}
 	
 	public static void createFolderIfNotPresent(String folder) {
-		Path path = Paths.get(folder);
+		Path path = Path.of(folder);
 		if (!Files.isDirectory(path)) {
 			try {
 				Files.createDirectory(path);

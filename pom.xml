@@ -12,12 +12,25 @@
 	<properties>
 		<slf4j.version>1.6.4</slf4j.version>
 		<logback.version>1.0.1</logback.version>
-		<java.version>1.8</java.version>
+		<java.version>17</java.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-	    <powermock.version>1.6.6</powermock.version>
+	    <powermock.version>2.0.9</powermock.version>
 		
+		<!-- Neo4j 3.1.1 officially targets Java 8. It stays pinned during the Java 17 migration because Neo4j 4.4+/5.x
+		     (the first lines supporting Java 17) remove APIs used here (GraphDatabaseFactory in DatabaseIndexCreator,
+		     org.neo4j.tooling.ImportTool in ImportToolRunner, CommunityBootstrapper/Pair in Neo4jRunner), so moving needs a
+		     rewrite of those classes. No unit or integration test starts Neo4j (TermParserIT only runs TermParser, and is
+		     not bound to any build phase; it is stale since header writing moved to HeaderGenerator in 2017 and fails on
+		     any JDK). The build-graph / run-neo4j profiles that start embedded Neo4j on Java 17 are not covered by a test;
+		     they run in a forked JVM with neo4j.jvm.opens (see the profiles below). -->
 		<neo4j.version>3.1.1</neo4j.version>
+		<!-- JVM flags for the forked build-graph / run-neo4j JVMs: Neo4j 3.1.1 (UnsafeUtil off-heap buffers, page cache
+		     file channels) and its bundled Netty/Lucene reflect into java.lang, java.nio and sun.nio.ch on Java 9+. -->
+		<neo4j.jvm.opens>--add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED</neo4j.jvm.opens>
+		<!-- Test JVM flags: PowerMock 2.0.9 (WhiteboxImpl/MockGateway) reflects into java.lang and java.util on Java 17.
+		     jacoco prepare-agent prepends its agent to this property. -->
+		<argLine>--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED</argLine>
 	</properties>
 
 	<dependencies>
@@ -165,7 +178,7 @@
 		</dependency>
 		<dependency>
 			<groupId>org.powermock</groupId>
-			<artifactId>powermock-api-mockito</artifactId>
+			<artifactId>powermock-api-mockito2</artifactId>
 			<version>${powermock.version}</version>
 			<scope>test</scope>
 		</dependency>
@@ -187,10 +200,9 @@
 		<plugins>
 			<plugin>
 				<artifactId>maven-compiler-plugin</artifactId>
-				<version>3.6.1</version>
+				<version>3.16.0</version>
 				<configuration>
-					<source>1.8</source>
-					<target>1.8</target>
+					<release>${java.version}</release>
 				</configuration>
 			</plugin>
             <plugin>
@@ -233,6 +245,11 @@
                 </configuration>
             </plugin>
 			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<version>3.2.2</version>
+			</plugin>
+			<plugin>
 				<groupId>org.eluder.coveralls</groupId>
 				<artifactId>coveralls-maven-plugin</artifactId>
 				<version>4.3.0</version>
@@ -240,7 +257,7 @@
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
-				<version>0.7.8</version>
+				<version>0.8.16</version>
 				<executions>
 					<execution>
 						<id>prepare-agent</id>
@@ -267,11 +284,12 @@
 								<id>build-graph</id>
 								<phase>compile</phase>  
 								<goals>
-									<goal>java</goal>
+									<goal>exec</goal>
 								</goals>
 								<configuration>
-									<mainClass>com.graph.db.GraphDatabaseBuilder</mainClass>
-									<cleanupDaemonThreads>false</cleanupDaemonThreads>
+									<!-- Forked JVM so Neo4j 3.1.1 gets neo4j.jvm.opens on Java 17 (exec:java cannot pass JVM flags). -->
+									<executable>java</executable>
+									<commandlineArgs>${neo4j.jvm.opens} -classpath %classpath com.graph.db.GraphDatabaseBuilder</commandlineArgs>
 								</configuration>
 							</execution>
 						</executions>
@@ -292,11 +310,12 @@
 								<id>run-neo4j</id>
 								<phase>compile</phase>  
 								<goals>
-									<goal>java</goal>
+									<goal>exec</goal>
 								</goals>
 								<configuration>
-									<mainClass>com.graph.db.Neo4jRunner</mainClass>
-									<cleanupDaemonThreads>false</cleanupDaemonThreads>	
+									<!-- Forked JVM so Neo4j 3.1.1 gets neo4j.jvm.opens on Java 17 (exec:java cannot pass JVM flags). -->
+									<executable>java</executable>
+									<commandlineArgs>${neo4j.jvm.opens} -classpath %classpath com.graph.db.Neo4jRunner</commandlineArgs>
 								</configuration>
 							</execution>
 						</executions>

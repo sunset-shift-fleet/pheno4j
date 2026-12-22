@@ -10,7 +10,7 @@ addons:
       secure: "045b2f5de43d34c745e536392764392aea7498c7"
 
 jdk:
-  - oraclejdk8
+  - openjdk17
   
 cache:
   directories:
