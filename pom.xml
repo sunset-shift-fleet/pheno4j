@@ -17,6 +17,12 @@
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 	    <powermock.version>2.0.9</powermock.version>
 		
+		<!-- Neo4j 3.1.1 officially targets Java 8. It stays pinned during the Java 17 migration because Neo4j 4.4+/5.x
+		     (the first lines supporting Java 17) remove APIs used here (GraphDatabaseFactory in DatabaseIndexCreator,
+		     org.neo4j.tooling.ImportTool in ImportToolRunner, CommunityBootstrapper/Pair in Neo4jRunner), so moving needs a
+		     rewrite of those classes. No unit or integration test starts Neo4j (TermParserIT only runs TermParser, and is
+		     not bound to any build phase; it is stale since header writing moved to HeaderGenerator in 2017 and fails on
+		     any JDK). The build-graph / run-neo4j profiles that start embedded Neo4j on Java 17 are not covered by a test. -->
 		<neo4j.version>3.1.1</neo4j.version>
 		<!-- Test JVM flags: PowerMock 2.0.9 (WhiteboxImpl/MockGateway) reflects into java.lang and java.util on Java 17.
 		     jacoco prepare-agent prepends its agent to this property. -->
